@@ -1,6 +1,7 @@
 #include <iostream>
 #include <vector>
 #include <string>
+#include <iomanip> 
 
 template<typename Key, typename Elem, typename SumType>
 struct GroupInfo
@@ -15,7 +16,7 @@ struct GroupInfo
 
 
 template<typename T, typename KeyFunc,typename ValueFunc> 
-auto groupStats(T *arr,int n,KeyFunc keyFunc, ValueFunc valueFunc){
+auto groupStats(T *arr,int n, KeyFunc keyFunc, ValueFunc valueFunc){
     
     //Нужно определить тип взращаемого функции keyFunc и valueFunc
     using KeyType = decltype(keyFunc(arr[0]));
@@ -33,8 +34,12 @@ auto groupStats(T *arr,int n,KeyFunc keyFunc, ValueFunc valueFunc){
         for(size_t j = 0; j < groups.size(); j++){
             if (key == groups[j].key){
                 groups[j].count++;
-                if (arr[i] < groups[j].minElem) groups[j].minElem = arr[i];
-                if (arr[i] > groups[j].maxElem) groups[j].maxElem = arr[i];
+                if (valueFunc(arr[i]) < valueFunc(groups[j].minElem)) {
+                    groups[j].minElem = arr[i];
+                }
+                if (valueFunc(arr[i]) > valueFunc(groups[j].maxElem)) {
+                    groups[j].maxElem = arr[i];
+                }
                 groups[j].sum += valueFunc(arr[i]);
                 groups[j].avg = static_cast<double>(groups[j].sum) / groups[j].count;
 
@@ -83,6 +88,28 @@ int doubleKey(double x){
     else if (0 <= x && x <= 10) return 1;
     return 2;
 }
+class Photo{
+    std::string filename;
+    std::string type;
+    int sizeMB;
+
+    public:
+        Photo() : filename(""), type(""), sizeMB(0.0) {}
+        Photo(std::string name, std::string type, int size): filename(name), type(type), sizeMB(size) {}
+
+
+        int getSize() const { return sizeMB; }
+        std::string getFilename() const { return filename; }
+        std::string getType() const  { return type; }
+
+
+        friend std::ostream& operator<<(std::ostream& os, const Photo& p);
+};
+
+std::ostream& operator<<(std::ostream& os, const Photo& p) {
+    os << p.filename << "(" << p.sizeMB << "MB)";
+    return os;
+}
 
 int main() {
     //[захват](параметры) { тело функции }
@@ -110,4 +137,16 @@ int main() {
         [](const std::string& s) { return s.length(); }
     );
     printGroups(stringGroups);
+
+  /////////////////////////
+  Photo arrPhoto[] = {Photo("img1.jpg", "jpg", 5), Photo("img2.raw", "raw", 22), Photo("img3.png", "png", 3), Photo("img4.jpg", "jpg", 4), Photo("img5.raw", "raw", 16),  Photo("img6.jpg", "jpg", 1)};
+  int nPhoto = 6;
+
+    auto photoGroups = groupStats(
+        arrPhoto, nPhoto,
+        [](const Photo& p) { return p.getType(); },
+        [](const Photo& p) { return p.getSize(); }
+    );
+    printGroups(photoGroups);
+
 }
